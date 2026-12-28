@@ -59,8 +59,8 @@ uploads/*
 *.h5
 *.ckpt
 *.model
-ai_models/
-models/
+/ai_models/
+/models/
 
 # Local Database Backups & Exports
 *.sql
