@@ -1,0 +1,17 @@
+# Optional CPU-only AI dependencies for live XLM-RoBERTa complaint classification.
+# Core backend dependencies remain in requirements.txt.
+# Install PyTorch CPU build with:
+#   pip install --index-url https://download.pytorch.org/whl/cpu torch==2.16.0
+#   pip install -r requirements-ai.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+torch==2.16.0+cpu
+transformers==5.27.1
+safetensors==0.8.0
+tokenizers==0.23.3
+huggingface-hub==2.8.0
+numpy==2.5.5
+scikit-learn==1.10.0
+scipy==1.18.1
+joblib==1.6.0
+threadpoolctl==3.8.0

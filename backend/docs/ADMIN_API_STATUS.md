@@ -1,0 +1,40 @@
+# Admin API & Feature Status Matrix — CivicAI (SCMS)
+
+**Verified Against:** `app/` codebase, `docs/openapi.json` (`79` paths / `90` operations), and `pytest -v` (**96 passed, 0 failed, 0 skipped**).
+
+---
+
+## 1. Admin Endpoints Status Table
+
+| Feature Area | Method & Endpoint | Status | Schema(s) | Automated Test Reference | Notes / Missing Functionality |
+|---|---|---|---|---|---|
+| **Admin Auth** | `POST /api/v1/auth/login` | **Implemented and tested** | `LoginRequest` → `TokenResponse` | `test_auth.py` | Blocks inactive accounts (`403`). |
+| **Admin Profile** | `GET` / `PATCH /api/v1/auth/me` | **Implemented and tested** | `UserProfileUpdateRequest` → `UserResponse` | `test_auth.py` | Shared across roles. |
+| **Change Password** | `POST /api/v1/auth/change-password` | **Implemented and tested** | `ChangePasswordRequest` → `APIResponse` | `test_auth.py` | Shared across roles. |
+| **Admin Create User** | `POST /api/v1/admin/users` | **Implemented and tested** | `AdminCreateUserRequest` → `UserResponse` | `test_auth.py` | Requires `department_id` for officers. |
+| **Admin List Users** | `GET /api/v1/admin/users` | **Implemented and tested** | `PaginatedUserResponse` | `test_auth.py`, `test_admin_phase2_features.py` | Supports `role`, `department_id`, `is_active`, `search`, `skip`, `limit` + `total`. |
+| **Admin Get User** | `GET /api/v1/admin/users/{user_id}` | **Implemented and tested** | `UserResponse` | `test_admin_phase2_features.py` | Direct HTTP tests for 200/403/404 added. |
+| **Admin Toggle User Status** | `PATCH /api/v1/admin/users/{user_id}/status` | **Implemented and tested** | `AdminUserStatusUpdateRequest` → `UserResponse` | `test_auth.py` | Blocks self-deactivation (`400`). |
+| **Admin Update User Details** | `PATCH /api/v1/admin/users/{user_id}` | **Implemented and tested** | `AdminUserUpdateRequest` → `UserResponse` | `test_admin_phase2_features.py` | Blocks role escalation, password, email edits, and self-deactivation. |
+| **Admin Officer CRUD** | `POST`, `GET`, `GET /{id}`, `PATCH /{id}`, `PATCH /{id}/status` on `/api/v1/admin/officers` | **Implemented and tested** | `Officer*Request` / `OfficerResponse` / `PaginatedOfficerResponse` | `test_tracking_and_officer_workflow.py` | Search, `department_id`, `is_active`, pagination supported. |
+| **Admin Department CRUD** | `POST`, `GET`, `GET /{id}`, `PATCH /{id}`, `PATCH /{id}/status` on `/api/v1/admin/departments` | **Implemented and tested** | `Department*Request` / `DepartmentResponse` / `PaginatedDepartmentResponse` | `test_departments_categories.py` | Search, `is_active`, pagination supported. |
+| **Admin Category CRUD** | `POST`, `GET`, `GET /{id}`, `PATCH /{id}`, `PATCH /{id}/status` on `/api/v1/admin/categories` | **Implemented and tested** | `Category*Request` / `CategoryResponse` / `PaginatedCategoryResponse` | `test_departments_categories.py` | Search, `department_id`, `is_active`, pagination supported. |
+| **Admin List Complaints** | `GET /api/v1/admin/complaints` | **Implemented and tested** | `PaginatedAdminComplaintResponse` | `test_routing_and_assignments.py`, `test_admin_phase2_features.py` | Supports `department_id`, `status`, `category_id`, `search`, `priority`, `is_escalated`, `assigned_officer_id`, `start_date`, `end_date`. |
+| **Admin Get Complaint** | `GET /api/v1/admin/complaints/{complaint_id}` | **Implemented and tested** | `AdminComplaintResponse` | `test_admin_phase2_features.py` | Direct HTTP tests for 200/401/403/404 and override fields added. |
+| **Admin Reassign Dept** | `PATCH /api/v1/admin/complaints/{complaint_id}/department` | **Implemented and tested** | `ComplaintDepartmentReassignRequest` → `AdminComplaintResponse` | `test_routing_and_assignments.py`, `test_audit_fixes.py` | Row-locked; blocks terminal complaints; resets active status cleanly. |
+| **Admin Assign Officer** | `PATCH /api/v1/admin/complaints/{complaint_id}/officer` | **Implemented and tested** | `ComplaintOfficerAssignRequest` → `AdminComplaintResponse` | `test_tracking_and_officer_workflow.py` | Enforces same-department active officer. |
+| **Admin Assignments History** | `GET /api/v1/admin/complaints/{complaint_id}/assignments` | **Implemented and tested** | `list[ComplaintAssignmentResponse]` | `test_routing_and_assignments.py`, `test_tracking_and_officer_workflow.py` | Preserves full historical chain. |
+| **Admin Update Status** | `PATCH /api/v1/admin/complaints/{complaint_id}/status` | **Implemented and tested** | `ComplaintStatusUpdateRequest` → `AdminComplaintResponse` | `test_audit_fixes.py`, `test_resolution_feedback_reopening.py` | Enforces lifecycle & rejects direct `resolved` (`400`). |
+| **Admin Complaint History** | `GET /api/v1/admin/complaints/{complaint_id}/history` | **Implemented and tested** | `list[ComplaintHistoryResponse]` | `test_notifications.py` | Includes Admin priority override remarks. |
+| **Admin Priority Override** | `PATCH /api/v1/admin/complaints/{complaint_id}/priority` | **Implemented and tested** | `ComplaintPriorityOverrideRequest` → `AdminComplaintResponse` | `test_priority_sla_escalation.py` | Mandatory `reason`; preserves `ai_suggested_priority`. |
+| **Admin Overdue & Escalation** | `GET /overdue`, `POST /escalate-overdue` on `/api/v1/admin/complaints` | **Implemented and tested** | `PaginatedAdminComplaintResponse`, `EscalationSummaryResponse` | `test_priority_sla_escalation.py`, `test_notifications.py` | Idempotent row-locked escalation + notifications. |
+| **Admin Complaint Duplicates** | `GET /{id}/duplicates`, `PATCH /{id}/duplicates/{match_id}/review` | **Implemented and tested** | `DuplicateMatchListResponse`, `DuplicateMatchReviewRequest` → `DuplicateMatchResponse` | `test_ai_duplicate_detection.py` | Per-complaint inspection & human review; never auto-merges. |
+| **Global Duplicate Queue** | `GET /api/v1/admin/duplicates` | **Implemented and tested** | `PaginatedGlobalDuplicateQueueResponse` | `test_admin_phase2_features.py` | Paginated queue filtered by `review_status`, `department_id`, `category_id`, `date_uncertain`, `min_similarity`. |
+| **Admin Analytics (Core 12)** | `GET /api/v1/admin/analytics/{overview, complaints/status, departments, categories, priorities, sla, escalations, officers, resolutions, feedback, trends, locations}` | **Implemented and tested** | `DashboardOverviewResponse`, etc. | `test_admin_analytics.py` | All 12 tested with empty-DB safety, date filtering & RBAC. |
+| **DBSCAN Hotspot Analytics** | `GET /api/v1/admin/analytics/hotspots` | **Implemented and tested** | `HotspotAnalysisResponse` | `test_hotspot_detection.py` | Real scikit-learn haversine DBSCAN, PII-free. |
+| **Admin AI / Duplicate Analytics** | `GET /api/v1/admin/analytics/ai`, `/api/v1/admin/analytics/duplicates` | **Implemented and tested** | `AIAnalyticsOverviewResponse`, `DuplicateAnalyticsResponse` | `test_admin_phase2_features.py` | Reports real DB run/match stats & explicit `not_integrated` status for XGBoost/YOLO. |
+| **Admin Feedback Detail View** | `GET /api/v1/admin/feedback`, `GET /api/v1/admin/complaints/{id}/feedback` | **Implemented and tested** | `PaginatedAdminFeedbackResponse`, `list[AdminFeedbackResponse]` | `test_admin_phase2_features.py` | Supports rating bounds, department, officer, and date-range filters. |
+| **Admin Complaint Report Export** | `GET /api/v1/admin/reports/complaints/export` | **Implemented and tested** | `StreamingResponse` (CSV) / `AdminComplaintReportResponse` (JSON) | `test_admin_phase2_features.py` | Formula-injection sanitized CSV & privacy-safe JSON (no citizen PII). |
+| **Admin System Settings** | `GET/PATCH /api/v1/admin/settings` | **Pending** (Out of current scope) | — | — | Configuration safely managed in `.env` (`Settings`). |
+| **XGBoost Priority / YOLO Image** | Automated AI priority & image detection endpoints | **Missing** (Partner ML pending) | — | — | DB columns/enums reserved (`AI_*_MODE="placeholder"`). |
+| **Admin Auto-Merge Duplicates** | Automatic merging/deletion of flagged duplicates | **Not applicable** | — | — | Intentionally prohibited by FYP safety rules. |

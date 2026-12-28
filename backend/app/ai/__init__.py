@@ -1,0 +1,1 @@
+"""Decoupled AI integration package."""

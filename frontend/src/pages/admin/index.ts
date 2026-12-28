@@ -1,0 +1,14 @@
+export { AdminAIIntelligencePage } from './AdminAIIntelligencePage';
+export { AdminComplaintDetailPage } from './AdminComplaintDetailPage';
+export { AdminComplaintsPage } from './AdminComplaintsPage';
+export { AdminDashboardPage } from './AdminDashboardPage';
+export { AdminDuplicateReviewPage } from './AdminDuplicateReviewPage';
+export { AdminNotificationsPage } from './AdminNotificationsPage';
+export { AdminProfilePage } from './AdminProfilePage';
+export { AdminReportsPage } from './AdminReportsPage';
+export { AnalyticsHotspotsPage } from './AnalyticsHotspotsPage';
+export { CategoryManagementPage } from './CategoryManagementPage';
+export { DepartmentManagementPage } from './DepartmentManagementPage';
+export { OfficerManagementPage } from './OfficerManagementPage';
+export { PriorityEscalationPage } from './PriorityEscalationPage';
+export { UserManagementPage } from './UserManagementPage';
